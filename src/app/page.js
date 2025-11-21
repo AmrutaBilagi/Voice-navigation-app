@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 
 export default function Home() {
   const [location, setLocation] = useState(null);
@@ -22,49 +22,49 @@ export default function Home() {
     });
   };
 
-  // Fetch places (cafes, hospitals, etc.)
+  // Fetch nearby places
   const fetchPlaces = async (type) => {
-  if (!location) {
-    alert("Location not found");
-    return;
-  }
+    if (!location) {
+      alert("Location not found");
+      return;
+    }
 
-  try {
-    const res = await fetch(`/api/places?lat=${location.lat}&lng=${location.lng}&type=${type}`);
-    const data = await res.json();
-    setPlaces(data.results || []);
-  } catch (err) {
-    console.error("API ERROR", err);
-  }
-};
-  // Process voice or text commands
+    try {
+      const res = await fetch(
+        `/api/places?lat=${location.lat}&lng=${location.lng}&type=${type}`
+      );
+      const data = await res.json();
+      setPlaces(data.results || []);
+    } catch (err) {
+      console.error("API ERROR", err);
+    }
+  };
+
+  // Process text or voice commands
   const processCommand = (text) => {
     text = text.toLowerCase();
 
     if (text.includes("cafe") || text.includes("cafes near me")) {
       fetchPlaces("cafe");
-    } 
-    else if (text.includes("hospital")) {
+    } else if (text.includes("hospital")) {
       fetchPlaces("hospital");
-    } 
-    else if (text.includes("police")) {
+    } else if (text.includes("police")) {
       fetchPlaces("police");
-    }
-    else if (text.includes("college")) {
+    } else if (text.includes("college")) {
       fetchPlaces("university");
-    }
-    else if (text.includes("go to")) {
+    } else if (text.includes("go to")) {
       let place = text.replace("go to", "").trim();
       window.open(`https://www.google.com/maps/search/${place}`, "_blank");
-    }
-    else {
+    } else {
       alert("Command not recognized");
     }
   };
 
   // Voice recognition
-  const startVoiceRecognition = () => {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const handleSpeak = () => {
+    const SpeechRecognition =
+      window.SpeechRecognition || window.webkitSpeechRecognition;
+
     if (!SpeechRecognition) return alert("Speech not supported");
 
     const recog = new SpeechRecognition();
@@ -78,37 +78,46 @@ export default function Home() {
     };
   };
 
+  // Submit typed command
+  const handleSubmit = () => {
+    if (command.trim() === "") return alert("Enter a command!");
+    processCommand(command);
+  };
+
+  // Auto get location on load
   useEffect(() => {
     getLocation();
   }, []);
 
   return (
-    <div style={{ padding: 20 }}>
+    <div className="container">
       <h1>Voice Navigation System</h1>
 
       <button onClick={getLocation}>Get My Location</button>
-      <button onClick={startVoiceRecognition} style={{ marginLeft: 10 }}>
-        🎤 Speak
-      </button>
 
-      <div style={{ marginTop: 20 }}>
-        <input
-          type="text"
-          placeholder="Type a command... (ex: cafes near me)"
-          value={command}
-          onChange={(e) => setCommand(e.target.value)}
-        />
-        <button onClick={() => processCommand(command)}>Submit</button>
+      <input
+        type="text"
+        placeholder="Say a command or type..."
+        value={command}
+        onChange={(e) => setCommand(e.target.value)}
+      />
+
+      <button onClick={handleSpeak}>🎤 Speak</button>
+      <button onClick={handleSubmit}>Submit</button>
+
+      <div className="result-box">
+        <p><strong>Nearby Places:</strong></p>
+
+        {places.length > 0 ? (
+          <ul>
+            {places.map((p, i) => (
+              <li key={i}>{p.name}</li>
+            ))}
+          </ul>
+        ) : (
+          <p>No places found</p>
+        )}
       </div>
-
-      <h2 style={{ marginTop: 20 }}>Nearby Places</h2>
-      {places.length === 0 ? <p>No places found</p> : null}
-
-      <ul>
-        {places.map((p, i) => (
-          <li key={i}>{p.name} — {p.vicinity}</li>
-        ))}
-      </ul>
     </div>
   );
 }

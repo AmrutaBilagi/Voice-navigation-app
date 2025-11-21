@@ -1,23 +1,88 @@
-@import "tailwindcss";
-@import "leaflet/dist/leaflet.css";
-
-:root {
-  color-scheme: dark;
-}
-
+/* Full screen gradient background */
 body {
-  min-height: 100vh;
   margin: 0;
-  font-family: var(--font-geist-sans, "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
-  background-image: radial-gradient(circle at top, rgba(16, 185, 129, 0.35), transparent 45%),
-    radial-gradient(circle at bottom, rgba(6, 182, 212, 0.25), transparent 55%),
-    linear-gradient(145deg, #020617, #0f172a 45%, #020617);
-  color: #f8fafc;
+  padding: 0;
+  height: 100vh;
+  background: linear-gradient(135deg, #1b2735, #090a0f, #202a44);
+  background-size: 300% 300%;
+  animation: moveBg 12s ease-in-out infinite;
+  font-family: 'Poppins', sans-serif;
+  color: #fff;
 }
 
-.glass-panel {
-  backdrop-filter: blur(32px);
-  background-color: rgba(15, 23, 42, 0.75);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 25px 60px rgba(2, 6, 23, 0.8);
+@keyframes moveBg {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* Main container */
+.container {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 90%;
+  max-width: 500px;
+  padding: 30px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.3);
+  text-align: center;
+}
+
+/* Title */
+h1 {
+  font-size: 28px;
+  font-weight: 600;
+  margin-bottom: 20px;
+  letter-spacing: 1px;
+}
+
+/* Buttons */
+button {
+  width: 100%;
+  border: none;
+  padding: 12px 10px;
+  margin: 10px 0;
+  font-size: 17px;
+  font-weight: 500;
+  border-radius: 12px;
+  cursor: pointer;
+  background: linear-gradient(90deg, #4c79ff, #6f9bff);
+  color: white;
+  transition: 0.3s ease;
+}
+
+button:hover {
+  transform: scale(1.05);
+  background: linear-gradient(90deg, #6b8cff, #8ab2ff);
+}
+
+/* Input */
+input {
+  width: 100%;
+  padding: 12px;
+  margin-top: 10px;
+  border-radius: 10px;
+  border: none;
+  outline: none;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font-size: 16px;
+}
+
+::placeholder {
+  color: #ddd;
+}
+
+/* Result box */
+.result-box {
+  margin-top: 20px;
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  text-align: left;
+  font-size: 15px;
 }
