@@ -9,7 +9,11 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@maptiler/sdk": "^3.9.0",
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
     "leaflet": "^1.9.4",
+    "mongoose": "^9.0.0",
     "next": "16.0.3",
     "react": "19.2.0",
     "react-dom": "19.2.0"
@@ -20,5 +24,18 @@
     "eslint": "^9",
     "eslint-config-next": "16.0.3",
     "tailwindcss": "^4"
-  }
+  },
+  "description": "Voice-driven navigation UI inspired by the Android Smart Nav app, rebuilt with **Next.js 14**, **React**, **Tailwind CSS**, and **Leaflet**. Speak commands like “Navigate to London” and the page:",
+  "main": "index.js",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/GM2k27/Voice-Enabled-Smart-Navigation-System.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/GM2k27/Voice-Enabled-Smart-Navigation-System/issues"
+  },
+  "homepage": "https://github.com/GM2k27/Voice-Enabled-Smart-Navigation-System#readme"
 }

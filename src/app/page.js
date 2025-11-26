@@ -1,123 +1,132 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
+import { Map } from "@maptiler/sdk";
+import "@maptiler/sdk/dist/maptiler-sdk.css";
 
-export default function Home() {
-  const [location, setLocation] = useState(null);
-  const [places, setPlaces] = useState([]);
-  const [command, setCommand] = useState("");
+export default function VoiceNavigation() {
+  const [recognizedText, setRecognizedText] = useState("");
+  const [message, setMessage] = useState("");
+  const [history, setHistory] = useState([]);
 
-  // Get GPS location
-  const getLocation = () => {
-    if (!navigator.geolocation) {
-      alert("Geolocation not supported");
-      return;
-    }
-
-    navigator.geolocation.getCurrentPosition((pos) => {
-      setLocation({
-        lat: pos.coords.latitude,
-        lng: pos.coords.longitude,
-      });
+  useEffect(() => {
+    const map = new Map({
+      container: "map", // HTML element ID
+      style:
+        "https://api.maptiler.com/maps/streets/style.json?key=5AnQ5OEZq50EJCXgjjeJ",
+      center: [77.5946, 12.9716], // Bangalore center
+      zoom: 4,
     });
+  }, []);
+
+  const saveToHistory = (location) => {
+    const time = new Date().toLocaleString();
+    setHistory((prev) => [...prev, { location, time }]);
   };
 
-  // Fetch nearby places
-  const fetchPlaces = async (type) => {
-    if (!location) {
-      alert("Location not found");
-      return;
-    }
-
-    try {
-      const res = await fetch(
-        `/api/places?lat=${location.lat}&lng=${location.lng}&type=${type}`
-      );
-      const data = await res.json();
-      setPlaces(data.results || []);
-    } catch (err) {
-      console.error("API ERROR", err);
-    }
-  };
-
-  // Process text or voice commands
-  const processCommand = (text) => {
-    text = text.toLowerCase();
-
-    if (text.includes("cafe") || text.includes("cafes near me")) {
-      fetchPlaces("cafe");
-    } else if (text.includes("hospital")) {
-      fetchPlaces("hospital");
-    } else if (text.includes("police")) {
-      fetchPlaces("police");
-    } else if (text.includes("college")) {
-      fetchPlaces("university");
-    } else if (text.includes("go to")) {
-      let place = text.replace("go to", "").trim();
-      window.open(`https://www.google.com/maps/search/${place}`, "_blank");
-    } else {
-      alert("Command not recognized");
-    }
-  };
-
-  // Voice recognition
-  const handleSpeak = () => {
+  const startRecognition = () => {
     const SpeechRecognition =
       window.SpeechRecognition || window.webkitSpeechRecognition;
 
-    if (!SpeechRecognition) return alert("Speech not supported");
+    if (!SpeechRecognition) {
+      alert("Your browser does not support voice recognition.");
+      return;
+    }
 
-    const recog = new SpeechRecognition();
-    recog.lang = "en-US";
-    recog.start();
+    const recognition = new SpeechRecognition();
+    recognition.lang = "en-IN";
+    recognition.continuous = false;
 
-    recog.onresult = (e) => {
-      const spoken = e.results[0][0].transcript;
-      setCommand(spoken);
-      processCommand(spoken);
+    recognition.start();
+
+    recognition.onresult = (event) => {
+      const text = event.results[0][0].transcript;
+      setRecognizedText(text);
+
+      let location = text
+        .replace(/navigate to|go to|show me|search|take me to/i, "")
+        .trim();
+
+      if (location.length < 2) {
+        setMessage("Please say a valid place name.");
+        return;
+      }
+
+      setMessage(`Navigating to: ${location}`);
+      saveToHistory(location);
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const { latitude, longitude } = pos.coords;
+          const url =
+            "https://www.google.com/maps/dir/?api=1&origin=" +
+            latitude +
+            "," +
+            longitude +
+            "&destination=" +
+            encodeURIComponent(location) +
+            "&travelmode=driving";
+
+          window.open(url, "_blank");
+        },
+        () => {
+          const url =
+            "https://www.google.com/maps/search/?api=1&query=" +
+            encodeURIComponent(location);
+          window.open(url, "_blank");
+        }
+      );
+    };
+
+    recognition.onerror = () => {
+      setMessage("I couldn't hear you. Please try again.");
     };
   };
 
-  // Submit typed command
-  const handleSubmit = () => {
-    if (command.trim() === "") return alert("Enter a command!");
-    processCommand(command);
-  };
-
-  // Auto get location on load
-  useEffect(() => {
-    getLocation();
-  }, []);
-
   return (
-    <div className="container">
-      <h1>Voice Navigation System</h1>
+    <div style={{ padding: 20 }}>
+      <h2>🎤 Voice Search Navigation</h2>
 
-      <button onClick={getLocation}>Get My Location</button>
+      <button
+        onClick={startRecognition}
+        style={{
+          padding: "12px 20px",
+          fontSize: "18px",
+          background: "black",
+          color: "white",
+          borderRadius: "8px",
+          cursor: "pointer",
+          marginBottom: "20px",
+        }}
+      >
+        Start Voice Recognition
+      </button>
 
-      <input
-        type="text"
-        placeholder="Say a command or type..."
-        value={command}
-        onChange={(e) => setCommand(e.target.value)}
-      />
-
-      <button onClick={handleSpeak}>🎤 Speak</button>
-      <button onClick={handleSubmit}>Submit</button>
-
-      <div className="result-box">
-        <p><strong>Nearby Places:</strong></p>
-
-        {places.length > 0 ? (
-          <ul>
-            {places.map((p, i) => (
-              <li key={i}>{p.name}</li>
-            ))}
-          </ul>
-        ) : (
-          <p>No places found</p>
-        )}
+      <div>
+        <b>Recognized:</b> {recognizedText}
       </div>
+      <div style={{ color: "green" }}>{message}</div>
+
+      <h3>🗺️ Map</h3>
+      <div
+        id="map"
+        style={{
+          width: "100%",
+          height: "400px",
+          marginBottom: "20px",
+          borderRadius: "10px",
+          overflow: "hidden",
+        }}
+      ></div>
+
+      <h3>🕒 Previous Searches</h3>
+      <ul>
+        {history.map((item, i) => (
+          <li key={i}>
+            {item.location} (searched at: {item.time})
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

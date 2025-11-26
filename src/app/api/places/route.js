@@ -1,17 +1,24 @@
 import { NextResponse } from "next/server";
+import db from "@/lib/db";   // your DB connection
 
-export async function GET(req) {
-  const { searchParams } = new URL(req.url);
-  const lat = searchParams.get("lat");
-  const lng = searchParams.get("lng");
-  const type = searchParams.get("type");
+export async function POST(req) {
+  const { location } = await req.json();
 
-  const API_KEY = process.env.GOOGLE_API_KEY;
+  // Save search record
+  await db.collection("searches").insertOne({
+    location,
+    time: new Date().toLocaleString(),
+  });
 
-  const url = `https://maps.googleapis.com/maps/api/place/nearbysearch/json?location=${lat},${lng}&radius=2000&type=${type}&key=${API_KEY}`;
+  // Fetch full history
+  const history = await db.collection("searches")
+    .find({})
+    .sort({ _id: -1 })
+    .limit(20)
+    .toArray();
 
-  const res = await fetch(url);
-  const data = await res.json();
-
-  return NextResponse.json(data);
+  return NextResponse.json({
+    message: `Route to "${location}" generated. Stored permanently.`,
+    history
+  });
 }
