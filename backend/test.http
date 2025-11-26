@@ -1,0 +1,19 @@
+### Test saving a search
+POST http://localhost:5000/search
+Content-Type: application/json
+
+{
+  "query": "Eiffel Tower"
+}
+
+### Test saving another search
+POST http://localhost:5000/search
+Content-Type: application/json
+
+{
+  "query": "Statue of Liberty"
+}
+
+### Get all search history
+GET http://localhost:5000/history
+Accept: application/json

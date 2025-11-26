@@ -1,132 +1,104 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Map } from "@maptiler/sdk";
 import "@maptiler/sdk/dist/maptiler-sdk.css";
 
-export default function VoiceNavigation() {
-  const [recognizedText, setRecognizedText] = useState("");
-  const [message, setMessage] = useState("");
+export default function Page() {
+  const [transcript, setTranscript] = useState("");
   const [history, setHistory] = useState([]);
+  const mapRef = useRef(null);
 
+  // Initialize Map
   useEffect(() => {
-    const map = new Map({
-      container: "map", // HTML element ID
-      style:
-        "https://api.maptiler.com/maps/streets/style.json?key=5AnQ5OEZq50EJCXgjjeJ",
-      center: [77.5946, 12.9716], // Bangalore center
-      zoom: 4,
+    mapRef.current = new Map({
+      container: "map",
+      style: `https://api.maptiler.com/maps/streets/style.json?key=${process.env.NEXT_PUBLIC_MAPTILER_KEY}`,
+      center: [77.5946, 12.9716], // Default coordinates
+      zoom: 12
     });
+
+    return () => mapRef.current?.remove();
   }, []);
 
-  const saveToHistory = (location) => {
-    const time = new Date().toLocaleString();
-    setHistory((prev) => [...prev, { location, time }]);
-  };
-
-  const startRecognition = () => {
-    const SpeechRecognition =
-      window.SpeechRecognition || window.webkitSpeechRecognition;
-
-    if (!SpeechRecognition) {
-      alert("Your browser does not support voice recognition.");
+  // Voice Recognition
+  useEffect(() => {
+    if (!("webkitSpeechRecognition" in window)) {
+      alert("Your browser does not support Speech Recognition.");
       return;
     }
 
-    const recognition = new SpeechRecognition();
-    recognition.lang = "en-IN";
-    recognition.continuous = false;
+    const recognition = new window.webkitSpeechRecognition();
+    recognition.continuous = true;
+    recognition.interimResults = false;
+    recognition.lang = "en-US";
+
+    recognition.onresult = async (event) => {
+      const lastResult = event.results[event.results.length - 1][0].transcript;
+      setTranscript(lastResult);
+
+      try {
+        // 1️⃣ Save search to backend
+        await fetch("http://localhost:5000/search", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query: lastResult })
+        });
+
+        // 2️⃣ Fetch updated history
+        const res = await fetch("http://localhost:5000/history");
+        const data = await res.json();
+        setHistory(data);
+
+        // 3️⃣ Geocode the spoken place to get coordinates
+        const geoRes = await fetch(
+          `https://api.maptiler.com/geocoding/${encodeURIComponent(lastResult)}.json?key=${process.env.NEXT_PUBLIC_MAPTILER_KEY}`
+        );
+        const geoData = await geoRes.json();
+
+        if (geoData.features && geoData.features.length > 0) {
+          const [lng, lat] = geoData.features[0].geometry.coordinates;
+          mapRef.current.setCenter([lng, lat]);
+          mapRef.current.setZoom(14); // Zoom in on searched location
+        } else {
+          console.log("Place not found:", lastResult);
+        }
+
+      } catch (err) {
+        console.error("Error handling search or geocoding:", err);
+      }
+    };
 
     recognition.start();
-
-    recognition.onresult = (event) => {
-      const text = event.results[0][0].transcript;
-      setRecognizedText(text);
-
-      let location = text
-        .replace(/navigate to|go to|show me|search|take me to/i, "")
-        .trim();
-
-      if (location.length < 2) {
-        setMessage("Please say a valid place name.");
-        return;
-      }
-
-      setMessage(`Navigating to: ${location}`);
-      saveToHistory(location);
-
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          const { latitude, longitude } = pos.coords;
-          const url =
-            "https://www.google.com/maps/dir/?api=1&origin=" +
-            latitude +
-            "," +
-            longitude +
-            "&destination=" +
-            encodeURIComponent(location) +
-            "&travelmode=driving";
-
-          window.open(url, "_blank");
-        },
-        () => {
-          const url =
-            "https://www.google.com/maps/search/?api=1&query=" +
-            encodeURIComponent(location);
-          window.open(url, "_blank");
-        }
-      );
-    };
-
-    recognition.onerror = () => {
-      setMessage("I couldn't hear you. Please try again.");
-    };
-  };
+    return () => recognition.stop();
+  }, []);
 
   return (
-    <div style={{ padding: 20 }}>
-      <h2>🎤 Voice Search Navigation</h2>
+    <div className="p-4">
+      <h1 className="text-2xl font-bold mb-4">Voice Navigation Search</h1>
 
-      <button
-        onClick={startRecognition}
-        style={{
-          padding: "12px 20px",
-          fontSize: "18px",
-          background: "black",
-          color: "white",
-          borderRadius: "8px",
-          cursor: "pointer",
-          marginBottom: "20px",
-        }}
-      >
-        Start Voice Recognition
-      </button>
+      <p className="mb-2">
+        Latest Voice Input: <strong>{transcript}</strong>
+      </p>
 
-      <div>
-        <b>Recognized:</b> {recognizedText}
-      </div>
-      <div style={{ color: "green" }}>{message}</div>
+      <h2 className="text-xl font-semibold mt-4">Search History</h2>
+      <ul>
+        {history.map((item) => (
+          <li key={item._id}>
+            {item.query} ({new Date(item.createdAt).toLocaleTimeString()})
+          </li>
+        ))}
+      </ul>
 
-      <h3>🗺️ Map</h3>
       <div
         id="map"
         style={{
           width: "100%",
-          height: "400px",
-          marginBottom: "20px",
-          borderRadius: "10px",
-          overflow: "hidden",
+          height: "500px",
+          marginTop: "20px",
+          border: "1px solid #ccc",
         }}
       ></div>
-
-      <h3>🕒 Previous Searches</h3>
-      <ul>
-        {history.map((item, i) => (
-          <li key={i}>
-            {item.location} (searched at: {item.time})
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }
